@@ -7,6 +7,13 @@ Version numbers follow the format `x.zz.yyyy.mm.dd` where `x` is incremented for
 
 ---
 
+## [0.26] - 2026-12-02
+
+### Fixed
+- **SSH logins failed with the username and password carrying a trailing ATASCII EOL.** The destination's sshd logged `Invalid user brad\233` (`\233` is octal for `$9B`). `read_line_vbxe` and `read_line_vbxe_pw` terminate `login_buf` and `password_buf` with `$9B`, and `nlogin_n_device` sent the full 256-byte buffers as-is with SIO `$FD` (login) and `$FE` (password). FujiNet treats both as NUL-terminated C strings. Older firmware hid the mismatch by running `util_devicespec_fix_9b()` on the received buffer, which maps every `$9B` to `$00`, but FujiNet firmware PR #1624 ("Unify device/network for all platforms") moved these commands to `NDevice::fujidev_set_login`/`fujidev_set_password`, which take everything up to the first NUL, `$9B` included. `nlogin_n_device` now converts the `$9B` terminators in both buffers to `$00` before sending, which is correct for both old and new firmware.
+
+  Verified on real hardware against a recent FujiNet nightly (post-#1624): SSH login now succeeds.
+
 ## [0.25] - 2026-08-15
 
 ### Fixed

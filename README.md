@@ -4,7 +4,7 @@ An Atari 8-bit terminal emulator that supports ANSI/ECMA-48 control sequences an
 
 **Converted to CA65 and updated by:** Brad Colbert  
 **Original MADS by:** Joseph Zatarski  
-**Version:** v0.25  
+**Version:** v0.26  
 
 <img width="608" height="172" alt="image" src="https://github.com/user-attachments/assets/84c7b30e-c9b0-4522-83ff-6d2b81787d69" />
 
@@ -292,6 +292,9 @@ The palette is file-based (not hardcoded) to allow customization — notably to 
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md) for the full release history.
+
+### v0.26 — 2026-12-02
+- **Fixed SSH logins failing with "Invalid user".** VBXETERM sent the username and password to FujiNet with the Atari end-of-line character (`$9B`) still attached. Older FujiNet firmware stripped it on receipt, but current firmware does not, so the server saw a username like `brad\233` and rejected it. Both are now sent NUL-terminated, which works with old and new firmware.
 
 ### v0.25 — 2026-08-15
 - **Fixed the settings menu being impossible to navigate under emulation.** The menu only accepted the Atari cursor keys, Ctrl+`-` and Ctrl+`=`. Under Altirra neither reaches the machine — Ctrl+Minus is the emulator's own display-zoom hotkey, and Ctrl+Equals arrives as cursor *left* — and the PC arrow keys produce no keyboard interrupt at all. The highlight could not be moved, so opening OPTION over an R: session looked like a hang, though nothing was actually hung. Plain `-` and `=` now work as up and down alongside the Ctrl'd forms.
