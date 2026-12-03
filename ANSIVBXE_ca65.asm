@@ -19,7 +19,7 @@
 ;
 ;	Converted by:     Brad Colbert
 ;	Original MADS by: Joseph Zatarski
-;	Version: v0.25
+;	Version: v0.26
 ;
 ;	terminal emulator that supports ANSI/ECMA-48 control sequences and a 256 character font
 ;######################################################################################################################################
@@ -4019,6 +4019,29 @@ ok		ldy	#$01			; positive Y = success
 ; Pre-configure SSH credentials via SIO commands $FD (login) and $FE (password).
 ; Called before open_n_device. Errors ignored — non-SSH connections will reject gracefully.
 ; Requires n_unit set.
+;
+; Both commands take a NUL-terminated C string. read_line_vbxe leaves the buffers
+; $9B-terminated, and older firmware quietly mapped every $9B to $00 on receipt
+; (util_devicespec_fix_9b). Firmware from #1624 ("Unify device/network for all
+; platforms") onward no longer does, so the EOL rides along into the username and
+; password and sshd logs "Invalid user brad\233". Convert to NUL here so we work
+; with either. Enter ends input, so a $9B can only be a terminator (or stale bytes
+; past it); converting every one is safe. Both buffers are refilled at the prompt
+; on each connect, so nothing reads them as $9B-terminated afterwards.
+		ldx	#$00
+@nul_loop	lda	login_buf,x
+		cmp	#$9B
+		bne	@pw
+		lda	#$00
+		sta	login_buf,x
+@pw		lda	password_buf,x
+		cmp	#$9B
+		bne	@next
+		lda	#$00
+		sta	password_buf,x
+@next		inx
+		bne	@nul_loop
+
 		lda	#FUJI_ID
 		sta	DDEVIC
 		lda	n_unit
@@ -4239,7 +4262,7 @@ exit_to_dos
 send_stage_buf	.res	MAX_SEND_BATCH, $00		; coalesced outbound staging buffer
 send_count	.res	1, $00				; bytes staged for the current send
 dev_ready	.res	1, $00				; 1 = a device (R:/N:) is open; gates R: font-swap serial I/O
-banner_msg	.byte	$1B,"[31m","V",$1B,"[32m","B",$1B,"[34m","X",$1B,"[33m","E",$1B,"[0m","TERM v0.25 (2026-08-15)", $9B
+banner_msg	.byte	$1B,"[31m","V",$1B,"[32m","B",$1B,"[34m","X",$1B,"[33m","E",$1B,"[0m","TERM v0.26 (2026-12-02)", $9B
 select_prompt	.byte	"R=Serial  N=FujiNet? ", $9B
 no_n_msg	.byte	"FujiNet open failed: $", $9B
 press_return_msg	.byte	" - Press Return.", $9B
@@ -4802,6 +4825,6 @@ keycode_table	.byte	$6C			;0 - l - l
 		.byte	$1			;255 - SOH - ctrl+A
 
 ; Version number field
-version		.byte	"v0.25.2026.08.15"
+version		.byte	"v0.26.2026.12.02"
 
 end						;should be plenty of space after this that is free (like for MEMAC window)
